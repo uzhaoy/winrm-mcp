@@ -1,24 +1,24 @@
 # Copy this file to config.yaml and edit it.
 # Set WINRM_MCP_CONFIG to the full path of your config.yaml.
+# All values below are placeholders (RFC 5737 192.0.2.0/24 documentation range). Replace with your lab's.
 
 guest:
-  host: "192.168.122.50"
-  username: "Administrator"
-  # Prefer WINRM_PASSWORD env var. password here is supported but not recommended.
-  password: null
-  transport: "ntlm"       # ntlm, kerberos, credssp, basic, certificate
-  scheme: "http"          # use https for non-lab networks
-  port: 5985               # 5986 for https
+  host: "192.0.2.10"            # guest VM IP reachable over WinRM
+  username: "Administrator"     # guest admin account (domain form also works, e.g. LAB\\user)
+  password: null                # prefer the WINRM_PASSWORD env var over storing a password here
+  transport: "ntlm"             # ntlm, kerberos, credssp, basic, certificate
+  scheme: "http"                # use https for non-lab networks
+  port: 5985                    # 5986 for https
   server_cert_validation: "ignore" # validate|ignore; used for https
   operation_timeout_sec: 60
   read_timeout_sec: 90
-  allow_unencrypted: true  # lab-only. Use https in real environments.
+  allow_unencrypted: true       # lab-only. Use https in real environments.
   path: "/wsman"
 
 limits:
   max_stdout_chars: 200000
-  # Legacy compatibility field. The simplified backend uses Copy-Item/Invoke-Command
-  # instead of manual chunked transfers, so this value is no longer used.
+  # Legacy compatibility field. The backend uses Copy-Item/Invoke-Command instead of
+  # manual chunked transfers, so this value is no longer used.
   copy_chunk_bytes: 2048
   command_timeout_sec: 300
 
@@ -29,10 +29,10 @@ recovery:
   reboot_offline_timeout_sec: 60
 
 analysis:
-  sysinternals_dir: "C:\\Users\\Administrator\\Desktop\\SysinternalsSuite"
-  litecov_path: "C:\\Users\\Administrator\\Desktop\\covcheck\\litecov.exe"
-  coverage_file: "C:\\Users\\Administrator\\Desktop\\covcheck\\sym_cov.txt"
-  build_files_dir: "C:\\Users\\Administrator\\Desktop\\build_files"
+  sysinternals_dir: "C:\\Tools\\SysinternalsSuite"
+  litecov_path: "C:\\Tools\\covcheck\\litecov.exe"
+  coverage_file: "C:\\Tools\\covcheck\\sym_cov.txt"
+  build_files_dir: "C:\\Tools\\build_files"
 
 security:
   # Empty allowlist means allow all commands. For shared environments, add prefixes.
@@ -42,8 +42,8 @@ security:
     - "cipher /w"
 
 kdnet:
-  host_ip: "192.168.122.1"
-  port: 50000
-  key: "1.2.3.4"
+  host_ip: "169.254.0.1"        # host vEthernet (Default Switch) APIPA address; changes on host reboot (see README lab notes)
+  port: 50500                   # must match the kd-mcp target's kdnet_port
+  key: "9.8.7.6"                # placeholder KDNET key; generate your own
   state_file: "C:\\mcp-state\\kd-session.json"
   bcdedit_path: "bcdedit.exe"

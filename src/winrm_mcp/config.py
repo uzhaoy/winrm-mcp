@@ -72,8 +72,9 @@ def load_config() -> Config:
         cfg = Config.model_validate(raw)
     except ValidationError as e:
         raise RuntimeError(f"Invalid config file {cfg_path}: {e}") from e
-    if not cfg.guest.password:
-        cfg.guest.password = os.environ.get("WINRM_PASSWORD")
+    # A launcher-supplied secret must take precedence over any template or
+    # stale value retained in the YAML configuration.
+    cfg.guest.password = os.environ.get("WINRM_PASSWORD") or cfg.guest.password
     if not cfg.guest.password:
         raise RuntimeError("Missing guest password. Set guest.password in config.yaml or WINRM_PASSWORD env var.")
     return cfg

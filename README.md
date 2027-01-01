@@ -4,6 +4,8 @@
 
 이 서버는 Codex 또는 MCP Client에서 호출되며, 게스트 VM에 파일을 복사하거나, PowerShell/CMD 명령을 실행하거나, 분석 대상 프로그램을 실행하고, KDNET 커널 디버깅 준비 작업을 자동화하는 데 사용됩니다.
 
+현재 구현은 host PowerShell의 `New-PSSession`, `Invoke-Command`, `Copy-Item -ToSession/-FromSession`를 직접 사용하는 단순한 구조를 기본으로 합니다.
+
 ## Features
 
 이 프로젝트는 다음 기능을 제공합니다.
@@ -105,13 +107,13 @@ Copy-Item .\examples\config.yaml .\config.yaml
 
 ## Configuration
 
-`config.yaml`은 WinRM 연결 정보, 출력 제한, 파일 복사 청크 크기, 재연결 대기 정책, 분석 도구 경로, KDNET 설정을 포함합니다.
+`config.yaml`은 WinRM 연결 정보, 출력 제한, 재연결 대기 정책, 분석 도구 경로, KDNET 설정을 포함합니다.
 
 예시는 다음과 같습니다.
 
 ```yaml
 guest:
-  host: "192.168.122.50"
+  host: "192.0.2.10"
   username: "Administrator"
   password: null
   transport: "ntlm"
@@ -135,22 +137,22 @@ recovery:
   reboot_offline_timeout_sec: 60
 
 analysis:
-  sysinternals_dir: "C:\\Users\\Administrator\\Desktop\\SysinternalsSuite"
-  litecov_path: "C:\\Users\\Administrator\\Desktop\\covcheck\\litecov.exe"
-  coverage_file: "C:\\Users\\Administrator\\Desktop\\covcheck\\sym_cov.txt"
-  build_files_dir: "C:\\Users\\Administrator\\Desktop\\build_files"
+  sysinternals_dir: "C:\\Tools\\SysinternalsSuite"
+  litecov_path: "C:\\Tools\\covcheck\\litecov.exe"
+  coverage_file: "C:\\Tools\\covcheck\\sym_cov.txt"
+  build_files_dir: "C:\\Tools\\build_files"
 
 kdnet:
-  host_ip: "192.168.122.1"
-  port: 50000
-  key: "1.2.3.4"
+  host_ip: "169.254.0.1"   # host Default Switch (APIPA) address; changes on host reboot
+  port: 50500
+  key: "9.8.7.6"
   state_file: "C:\\mcp-state\\kd-session.json"
   bcdedit_path: "bcdedit.exe"
 ```
 
-`server.py`의 기본 `copy_chunk_bytes` 값은 8192입니다. 하지만 `config.yaml`에 값이 있으면 설정 파일 값이 우선 적용됩니다.
+현재 구현은 `Copy-Item -ToSession/-FromSession` 기반이므로 `copy_chunk_bytes`는 legacy compatibility 필드이며 실제 전송 경로에서는 사용하지 않습니다.
 
-파일 복사가 불안정하거나 `The command line is too long` 오류가 발생하면 2048 또는 1024처럼 작은 값으로 낮추는 것이 좋습니다.
+이전의 manual chunk append 방식보다 단순하고, 큰 파일 전송에서도 일반적으로 더 빠릅니다.
 
 `recovery` 설정은 재부팅 또는 KD break 해제 후 WinRM이 다시 살아날 때까지 얼마나 기다릴지 결정합니다.
 
@@ -249,6 +251,27 @@ winrm.health_check
 WinRM-MCP와 KD-MCP를 둘 다 사용하는 경우 Claude Code 또는 Codex CLI에 두 MCP 서버를 모두 등록해야 합니다.
 
 WinRM-MCP는 게스트 파일 복사, 명령 실행, KDNET 설정을 담당하고 KD-MCP는 `kd.exe` 연결과 커널 디버거 명령 실행을 담당합니다.
+
+### Multiple VMs (multiple instances)
+
+한 winrm-mcp 인스턴스는 `config.yaml`(또는 `WINRM_MCP_CONFIG`가 가리키는 파일) 한 개의 게스트에 고정됩니다. 여러 VM을 동시에 다루려면 **VM마다 별도 인스턴스**를 등록하고 각 인스턴스를 서로 다른 설정 파일로 핀 고정하면 됩니다.
+
+```json
+{
+  "mcpServers": {
+    "winrm-vm1": {
+      "command": "C:\\tools\\26_WinRM-MCP\\.venv\\Scripts\\winrm-mcp.exe",
+      "env": { "WINRM_MCP_CONFIG": "C:\\tools\\26_WinRM-MCP\\config-vm1.yaml" }
+    },
+    "winrm-vm2": {
+      "command": "C:\\tools\\26_WinRM-MCP\\.venv\\Scripts\\winrm-mcp.exe",
+      "env": { "WINRM_MCP_CONFIG": "C:\\tools\\26_WinRM-MCP\\config-vm2.yaml" }
+    }
+  }
+}
+```
+
+각 인스턴스는 별도 프로세스로 실행되어 서로 간섭하지 않습니다. 임시 스크립트/복사 임시 파일은 호출마다 고유 이름을 쓰고, 셸 세션 상태는 프로세스 내부에만 있으며, KDNET 상태 파일은 설정의 `kdnet.state_file` 경로로 VM마다 분리하세요(예: `kd-session-vm1.json`). 같은 VM에 관리자/비관리자 계정을 각각 인스턴스로 붙여 동시에 쓸 수도 있습니다(비관리자 계정의 `configure_kdnet`는 bcdedit 권한 부족으로 실패하는 것이 정상).
 
 ## Tools
 
@@ -431,6 +454,10 @@ Test-WSMan <guest-ip>
 
 복사 결과가 `hash_ok=true`가 아니면 파일을 실행하지 않는 것이 좋습니다.
 
+### Guest loses network after enabling KDNET
+
+Hyper-V Gen2 + Windows Server 2025 게스트에서 단일 NIC에 KDNET를 켜면 게스트 OS가 그 NIC를 잃어 WinRM이 끊깁니다. KDNET 전용 NIC와 WinRM용 NIC를 나누려면 아래 "Lab VM configuration notes"의 네 조건을 모두 적용하세요.
+
 ### Executable is not valid for this OS platform
 
 실행 파일이 손상되었거나 현재 OS와 맞지 않는 형식일 때 발생할 수 있습니다.
@@ -440,6 +467,17 @@ Test-WSMan <guest-ip>
 ```powershell
 Get-FileHash .\target.exe -Algorithm SHA256
 ```
+
+## Lab VM configuration notes
+
+Hyper-V Gen2 + Windows Server 2025 게스트에서 "KDNET 전용 NIC + WinRM용 NIC"를 나누어 쓰려면 아래 네 가지를 **모두** 충족해야 합니다. 하나라도 빠지면 KDNET가 WinRM용 NIC를 가져가거나 연결이 되지 않습니다.
+
+1. **Default Switch NIC를 먼저 만든다.** VMBus 합성 NIC는 busparams를 노출하지 않아 KDNET를 특정 NIC에 고정할 수 없습니다. KDNET 전용 NIC(Default Switch)를 먼저 추가해 MAC이 더 작게 만들면 KDNET 자동 선택이 그 NIC로 가도록 유도됩니다.
+2. **관리망(WinRM) NIC에는 기본 게이트웨이를 두지 않는다.** WinRM용 NIC는 정적 IP만 두고 기본 게이트웨이(0.0.0.0/0)를 제거합니다. (1번 없이 이것만 해도 실패합니다 — 둘을 함께 적용해야 합니다.)
+3. **호스트 방화벽에서 KDNET 포트 인바운드를 허용한다.** 호스트의 `vEthernet (Default Switch)`는 보통 Public 프로파일이라 인바운드가 기본 차단됩니다. 대상 KDNET 포트(UDP)에 대해 원격 `169.254.0.0/16` 허용 규칙을 추가하세요. 규칙이 없으면 NIC가 맞게 잡혀도 커널 디버거가 "Waiting to reconnect"에서 멈춥니다.
+4. **같은 VM에 WinRM을 쓰기 전에 KD를 resume한다.** KD가 break 상태이면 게스트 커널/네트워크가 멈추어 WinRM이 무응답입니다. KD-MCP의 `resume_for_winrm`(또는 `continue_go`)로 먼저 실행을 재개한 뒤 `wait_for_winrm`으로 재연결을 확인하고 WinRM 작업을 진행합니다.
+
+보조 사항: KDNET를 켜려면 게스트 Secure Boot를 꺼야 합니다(`bcdedit /dbgsettings net`이 Secure Boot 정책에 막힘). KDNET `host_ip`가 호스트 Default Switch(APIPA) 주소이면 호스트 재부팅 때마다 바뀌니 `configure_kdnet` 전에 현재값을 확인하세요.
 
 ## Security Notes
 

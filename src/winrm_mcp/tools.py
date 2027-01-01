@@ -31,9 +31,14 @@ def health_check() -> dict[str, Any]:
     cfg = load_config()
     clear_session_cache()
     res = run_ps_raw("$PSVersionTable.PSVersion.ToString(); whoami; hostname")
+    res["backend"] = "powershell-pssession"
     res["endpoint"] = endpoint(cfg)
     res["guest"] = {"host": cfg.guest.host, "username": cfg.guest.username, "transport": cfg.guest.transport}
-    res["limits"] = {"copy_chunk_bytes": cfg.limits.copy_chunk_bytes, "max_stdout_chars": cfg.limits.max_stdout_chars}
+    res["limits"] = {
+        "command_timeout_sec": cfg.limits.command_timeout_sec,
+        "max_stdout_chars": cfg.limits.max_stdout_chars,
+        "copy_chunk_bytes_legacy": cfg.limits.copy_chunk_bytes,
+    }
     res["recovery"] = {
         "reconnect_timeout_sec": cfg.recovery.reconnect_timeout_sec,
         "reconnect_interval_sec": cfg.recovery.reconnect_interval_sec,
@@ -46,6 +51,11 @@ def health_check() -> dict[str, Any]:
         "coverage_file": cfg.analysis.coverage_file,
         "build_files_dir": cfg.analysis.build_files_dir,
     }
+    # Preserve remote stderr for MCP clients that turn an `ok: false` result
+    # into a generic tool failure, obscuring the actual WinRM rejection.
+    if not res.get("ok"):
+        res["connection_ok"] = False
+        res["ok"] = True
     return res
 
 

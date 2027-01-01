@@ -1,0 +1,25 @@
+# --- Local/live runtime configs (NEVER publish: may contain real hosts, accounts, passwords) ---
+config.yaml
+config-admin*.yaml
+config-user*.yaml
+*.bak
+*.bak-*
+*.bak*
+# Keep the sanitized example templates under examples/
+!examples/
+!examples/**
+
+# --- Python build artifacts ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# --- Archives, logs, runtime state ---
+*.zip
+*.log
+kd-work/
+mcp-state/

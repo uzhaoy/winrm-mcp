@@ -6,8 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import load_config
-from .encoding import make_result
-from .session import build_session, clear_session_cache, run_ps_raw
+from .session import clear_session_cache, run_ps_raw
 
 APP_NAME = "winrm-mcp"
 PROBE_SCRIPT = "$PSVersionTable.PSVersion.ToString(); whoami; hostname"
@@ -25,14 +24,11 @@ def reboot(force: bool = True) -> dict[str, Any]:
 
 def _probe_winrm_once() -> dict[str, Any]:
     clear_session_cache()
-    try:
-        session = build_session()
-        res = session.run_ps(PROBE_SCRIPT)
-        result = make_result(res.status_code, res.std_out, res.std_err)
-        result["connected"] = result["ok"]
-        return result
-    except Exception as exc:
-        return {"ok": False, "connected": False, "error": str(exc), "stdout": "", "stderr": str(exc)}
+    res = run_ps_raw(PROBE_SCRIPT)
+    res["connected"] = res["ok"]
+    if not res["ok"] and res.get("stderr"):
+        res["error"] = res["stderr"]
+    return res
 
 
 def _looks_like_disconnect_error(text: str) -> bool:
