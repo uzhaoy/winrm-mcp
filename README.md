@@ -94,8 +94,8 @@ Test-WSMan <guest-ip>
 호스트 Windows에서 레포지토리를 클론한 뒤 설치합니다.
 
 ```powershell
-git clone https://github.com/uzhaoy/26_WinRM-MCP.git
-cd 26_WinRM-MCP
+git clone https://github.com/uzhaoy/winrm-mcp.git
+cd winrm-mcp
 .\scripts\install.ps1
 ```
 
@@ -172,14 +172,14 @@ kdnet:
 
 ```powershell
 $env:WINRM_PASSWORD = "guest-admin-password"
-$env:WINRM_MCP_CONFIG = "C:\\tools\\26_WinRM-MCP\\config.yaml"
+$env:WINRM_MCP_CONFIG = "C:\\tools\\winrm-mcp\\config.yaml"
 ```
 
 ## MCP Client Setup
 
 이 MCP 서버는 stdio 기반 로컬 MCP 서버로 실행됩니다.
 
-아래 예시는 레포지토리를 `C:\tools\26_WinRM-MCP`에 설치했다고 가정합니다. 실제 경로에 맞게 수정해야 합니다.
+아래 예시는 레포지토리를 `C:\tools\winrm-mcp`에 설치했다고 가정합니다. 실제 경로에 맞게 수정해야 합니다.
 
 ### Claude Code
 
@@ -187,9 +187,9 @@ Claude Code에서 프로젝트 단위로 등록하려면 프로젝트 루트에�
 
 ```powershell
 claude mcp add winrm `
-  --env WINRM_MCP_CONFIG="C:\tools\26_WinRM-MCP\config.yaml" `
+  --env WINRM_MCP_CONFIG="C:\tools\winrm-mcp\config.yaml" `
   --env WINRM_PASSWORD="guest-admin-password" `
-  -- "C:\tools\26_WinRM-MCP\.venv\Scripts\winrm-mcp.exe"
+  -- "C:\tools\winrm-mcp\.venv\Scripts\winrm-mcp.exe"
 ```
 
 사용자 전체 설정으로 등록하고 싶다면 Claude Code의 MCP scope 옵션을 사용하여 user scope로 추가합니다.
@@ -197,9 +197,9 @@ claude mcp add winrm `
 ```powershell
 claude mcp add winrm `
   --scope user `
-  --env WINRM_MCP_CONFIG="C:\tools\26_WinRM-MCP\config.yaml" `
+  --env WINRM_MCP_CONFIG="C:\tools\winrm-mcp\config.yaml" `
   --env WINRM_PASSWORD="guest-admin-password" `
-  -- "C:\tools\26_WinRM-MCP\.venv\Scripts\winrm-mcp.exe"
+  -- "C:\tools\winrm-mcp\.venv\Scripts\winrm-mcp.exe"
 ```
 
 수동으로 `.mcp.json`을 사용하는 경우에는 다음처럼 작성할 수 있습니다.
@@ -208,9 +208,9 @@ claude mcp add winrm `
 {
   "mcpServers": {
     "winrm": {
-      "command": "C:\\tools\\26_WinRM-MCP\\.venv\\Scripts\\winrm-mcp.exe",
+      "command": "C:\\tools\\winrm-mcp\\.venv\\Scripts\\winrm-mcp.exe",
       "env": {
-        "WINRM_MCP_CONFIG": "C:\\tools\\26_WinRM-MCP\\config.yaml",
+        "WINRM_MCP_CONFIG": "C:\\tools\\winrm-mcp\\config.yaml",
         "WINRM_PASSWORD": "guest-admin-password"
       }
     }
@@ -234,8 +234,8 @@ Windows 기준 설정 파일 위치 예시는 다음과 같습니다.
 
 ```toml
 [mcp_servers.winrm]
-command = "C:\\tools\\26_WinRM-MCP\\.venv\\Scripts\\winrm-mcp.exe"
-env = { WINRM_MCP_CONFIG = "C:\\tools\\26_WinRM-MCP\\config.yaml", WINRM_PASSWORD = "guest-admin-password" }
+command = "C:\\tools\\winrm-mcp\\.venv\\Scripts\\winrm-mcp.exe"
+env = { WINRM_MCP_CONFIG = "C:\\tools\\winrm-mcp\\config.yaml", WINRM_PASSWORD = "guest-admin-password" }
 ```
 
 Codex CLI를 다시 시작한 뒤 MCP tool 목록에서 `winrm` 서버가 보이는지 확인합니다.
@@ -260,12 +260,12 @@ WinRM-MCP는 게스트 파일 복사, 명령 실행, KDNET 설정을 담당하�
 {
   "mcpServers": {
     "winrm-vm1": {
-      "command": "C:\\tools\\26_WinRM-MCP\\.venv\\Scripts\\winrm-mcp.exe",
-      "env": { "WINRM_MCP_CONFIG": "C:\\tools\\26_WinRM-MCP\\config-vm1.yaml" }
+      "command": "C:\\tools\\winrm-mcp\\.venv\\Scripts\\winrm-mcp.exe",
+      "env": { "WINRM_MCP_CONFIG": "C:\\tools\\winrm-mcp\\config-vm1.yaml" }
     },
     "winrm-vm2": {
-      "command": "C:\\tools\\26_WinRM-MCP\\.venv\\Scripts\\winrm-mcp.exe",
-      "env": { "WINRM_MCP_CONFIG": "C:\\tools\\26_WinRM-MCP\\config-vm2.yaml" }
+      "command": "C:\\tools\\winrm-mcp\\.venv\\Scripts\\winrm-mcp.exe",
+      "env": { "WINRM_MCP_CONFIG": "C:\\tools\\winrm-mcp\\config-vm2.yaml" }
     }
   }
 }
