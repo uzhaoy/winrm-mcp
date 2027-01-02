@@ -1,36 +1,36 @@
 # WinRM-MCP
 
-`winrm-mcp`는 Windows 호스트에서 Windows 게스트 VM을 WinRM으로 제어하기 위한 MCP(Model Context Protocol) 서버입니다.
+`winrm-mcp` is an MCP (Model Context Protocol) server for controlling a Windows guest VM from a Windows host over WinRM.
 
-이 서버는 Codex 또는 MCP Client에서 호출되며, 게스트 VM에 파일을 복사하거나, PowerShell/CMD 명령을 실행하거나, 분석 대상 프로그램을 실행하고, KDNET 커널 디버깅 준비 작업을 자동화하는 데 사용됩니다.
+It is called from Codex or an MCP client and is used to copy files to the guest VM, run PowerShell/CMD commands, launch analysis target programs, and automate KDNET kernel-debugging preparation.
 
-현재 구현은 host PowerShell의 `New-PSSession`, `Invoke-Command`, `Copy-Item -ToSession/-FromSession`를 직접 사용하는 단순한 구조를 기본으로 합니다.
+The current implementation uses a simple design based directly on the host PowerShell `New-PSSession`, `Invoke-Command`, and `Copy-Item -ToSession/-FromSession`.
 
 ## Features
 
-이 프로젝트는 다음 기능을 제공합니다.
+This project provides the following capabilities.
 
-- 게스트 VM에서 PowerShell 스크립트 실행
-- 게스트 VM에서 CMD 명령 실행
-- 호스트에서 게스트로 파일 복사
-- 게스트에서 호스트로 파일 복사
-- SHA256 기반 파일 무결성 검증
-- 파일 복사 검증용 `test_file_copy()` 도구
-- 게스트에서 실행 파일 또는 스크립트 실행
-- 현재 디렉터리를 유지하는 논리 쉘 세션
-- Sysinternals 기반 분석 편의 도구
-- litecov 실행 및 attach helper
-- coverage 파일 다운로드 helper
-- build 파일 업로드 helper
-- 게스트 VM 재부팅
-- KDNET 설정 자동화
-- KD-MCP와 연동하기 위한 상태 파일 생성
+- Run PowerShell scripts on the guest VM
+- Run CMD commands on the guest VM
+- Copy files from host to guest
+- Copy files from guest to host
+- SHA256-based file integrity verification
+- `test_file_copy()` tool for validating file copy
+- Run executables or scripts on the guest
+- Logical shell session that preserves the current directory
+- Sysinternals-based analysis convenience tools
+- litecov spawn and attach helpers
+- coverage file download helper
+- build file upload helper
+- Reboot the guest VM
+- KDNET configuration automation
+- State file creation for integration with KD-MCP
 
 ## Architecture
 
-WinRM-MCP는 게스트 VM 안에서 실행하는 프로그램이 아닙니다.
+WinRM-MCP is not a program that runs inside the guest VM.
 
-WinRM-MCP는 호스트 Windows에서 실행되고, 게스트 Windows는 WinRM 서비스로 요청을 받는 구조입니다.
+WinRM-MCP runs on the Windows host, and the Windows guest receives requests through its WinRM service.
 
 ```text
 Host Windows
@@ -45,35 +45,35 @@ Guest Windows VM
   └─ KDNET Target Configuration
 ```
 
-즉, 게스트에서는 WinRM 서비스를 활성화해야 하고, 호스트에서는 이 MCP 서버를 실행해야 합니다.
+In other words, the guest must enable the WinRM service, and the host must run this MCP server.
 
 ## Requirements
 
-호스트에는 다음이 필요합니다.
+The host needs the following.
 
-- Windows 10/11 또는 Windows Server
-- Python 3.10 이상
-- Claude Code, Codex CLI 또는 MCP Client
-- 게스트 WinRM 엔드포인트에 접근 가능한 네트워크 연결
+- Windows 10/11 or Windows Server
+- Python 3.10 or later
+- Claude Code, Codex CLI, or an MCP client
+- Network connectivity to the guest WinRM endpoint
 
-게스트에는 다음이 필요합니다.
+The guest needs the following.
 
-- Windows 10/11 또는 Windows Server
-- 관리자 계정
-- WinRM 서비스 활성화
-- 호스트에서 접근 가능한 방화벽 규칙
+- Windows 10/11 or Windows Server
+- An administrator account
+- WinRM service enabled
+- Firewall rules that allow access from the host
 
-KDNET까지 사용할 경우, 게스트가 Windows 네트워크 커널 디버깅을 지원해야 합니다.
+If you also use KDNET, the guest must support Windows network kernel debugging.
 
 ## Enable WinRM on Guest
 
-게스트 VM에서 관리자 PowerShell을 열고 다음 명령을 실행합니다.
+Open an administrator PowerShell on the guest VM and run the following.
 
 ```powershell
 Enable-PSRemoting -Force
 ```
 
-네트워크 프로필이 Public이면 WinRM 방화벽 예외가 실패할 수 있습니다. 이 경우 게스트에서 네트워크 프로필을 Private으로 변경한 뒤 다시 실행합니다.
+If the network profile is Public, the WinRM firewall exception may fail. In that case, change the network profile to Private on the guest and run it again.
 
 ```powershell
 Get-NetConnectionProfile
@@ -81,17 +81,17 @@ Set-NetConnectionProfile -NetworkCategory Private
 Enable-PSRemoting -Force
 ```
 
-호스트에서 연결을 확인합니다.
+Verify the connection from the host.
 
 ```powershell
 Test-WSMan <guest-ip>
 ```
 
-정상이라면 WSMan 응답 정보가 출력됩니다.
+If it works, WSMan response information is printed.
 
 ## Install
 
-호스트 Windows에서 레포지토리를 클론한 뒤 설치합니다.
+On the Windows host, clone the repository and install.
 
 ```powershell
 git clone https://github.com/uzhaoy/winrm-mcp.git
@@ -99,7 +99,7 @@ cd winrm-mcp
 .\scripts\install.ps1
 ```
 
-설치 후 `examples/config.yaml`을 복사하여 실제 설정 파일을 만듭니다.
+After installation, copy `examples/config.yaml` to create your real config file.
 
 ```powershell
 Copy-Item .\examples\config.yaml .\config.yaml
@@ -107,9 +107,9 @@ Copy-Item .\examples\config.yaml .\config.yaml
 
 ## Configuration
 
-`config.yaml`은 WinRM 연결 정보, 출력 제한, 재연결 대기 정책, 분석 도구 경로, KDNET 설정을 포함합니다.
+`config.yaml` contains the WinRM connection info, output limits, reconnection wait policy, analysis tool paths, and KDNET settings.
 
-예시는 다음과 같습니다.
+An example is as follows.
 
 ```yaml
 guest:
@@ -150,25 +150,25 @@ kdnet:
   bcdedit_path: "bcdedit.exe"
 ```
 
-현재 구현은 `Copy-Item -ToSession/-FromSession` 기반이므로 `copy_chunk_bytes`는 legacy compatibility 필드이며 실제 전송 경로에서는 사용하지 않습니다.
+Because the current implementation is based on `Copy-Item -ToSession/-FromSession`, `copy_chunk_bytes` is a legacy compatibility field and is not used on the actual transfer path.
 
-이전의 manual chunk append 방식보다 단순하고, 큰 파일 전송에서도 일반적으로 더 빠릅니다.
+It is simpler than the previous manual chunk-append approach and is generally faster for large file transfers too.
 
-`recovery` 설정은 재부팅 또는 KD break 해제 후 WinRM이 다시 살아날 때까지 얼마나 기다릴지 결정합니다.
+The `recovery` settings decide how long to wait for WinRM to come back after a reboot or after releasing a KD break.
 
-- `reconnect_timeout_sec`: WinRM 재연결 최대 대기 시간
-- `reconnect_interval_sec`: 재시도 간격
-- `reconnect_settle_sec`: 연결 직후 추가 안정화 대기 시간
-- `reboot_offline_timeout_sec`: 재부팅 후 WinRM down 상태를 관찰하는 최대 시간
+- `reconnect_timeout_sec`: maximum wait for WinRM reconnection
+- `reconnect_interval_sec`: retry interval
+- `reconnect_settle_sec`: extra settle wait right after connecting
+- `reboot_offline_timeout_sec`: maximum time to observe the WinRM-down state after a reboot
 
-`analysis` 설정은 기존 분석 환경에서 쓰던 Sysinternals/litecov helper가 사용할 guest 경로를 정의합니다.
+The `analysis` settings define the guest paths used by the Sysinternals/litecov helpers from the existing analysis environment.
 
-- `sysinternals_dir`: `pslist.exe`, `Listdlls.exe`, `PsInfo.exe`가 있는 디렉터리
-- `litecov_path`: guest에서 실행할 `litecov.exe` 경로
-- `coverage_file`: `download_coverage`가 가져올 guest coverage 파일
-- `build_files_dir`: `upload_build_file`가 업로드할 guest 디렉터리
+- `sysinternals_dir`: the directory containing `pslist.exe`, `Listdlls.exe`, `PsInfo.exe`
+- `litecov_path`: the `litecov.exe` path to run on the guest
+- `coverage_file`: the guest coverage file that `download_coverage` fetches
+- `build_files_dir`: the guest directory that `upload_build_file` uploads to
 
-비밀번호는 `config.yaml`에 직접 저장하는 것보다 환경 변수로 지정하는 방식을 권장합니다.
+It is recommended to supply the password via an environment variable rather than storing it directly in `config.yaml`.
 
 ```powershell
 $env:WINRM_PASSWORD = "guest-admin-password"
@@ -177,13 +177,13 @@ $env:WINRM_MCP_CONFIG = "C:\\tools\\winrm-mcp\\config.yaml"
 
 ## MCP Client Setup
 
-이 MCP 서버는 stdio 기반 로컬 MCP 서버로 실행됩니다.
+This MCP server runs as a local stdio-based MCP server.
 
-아래 예시는 레포지토리를 `C:\tools\winrm-mcp`에 설치했다고 가정합니다. 실제 경로에 맞게 수정해야 합니다.
+The examples below assume the repository is installed at `C:\tools\winrm-mcp`. Adjust the paths to your actual location.
 
 ### Claude Code
 
-Claude Code에서 프로젝트 단위로 등록하려면 프로젝트 루트에서 다음 명령을 실행합니다.
+To register it per project in Claude Code, run the following from the project root.
 
 ```powershell
 claude mcp add winrm `
@@ -192,7 +192,7 @@ claude mcp add winrm `
   -- "C:\tools\winrm-mcp\.venv\Scripts\winrm-mcp.exe"
 ```
 
-사용자 전체 설정으로 등록하고 싶다면 Claude Code의 MCP scope 옵션을 사용하여 user scope로 추가합니다.
+To register it in your user-wide configuration, use Claude Code's MCP scope option to add it at user scope.
 
 ```powershell
 claude mcp add winrm `
@@ -202,7 +202,7 @@ claude mcp add winrm `
   -- "C:\tools\winrm-mcp\.venv\Scripts\winrm-mcp.exe"
 ```
 
-수동으로 `.mcp.json`을 사용하는 경우에는 다음처럼 작성할 수 있습니다.
+If you configure `.mcp.json` manually, you can write it like this.
 
 ```json
 {
@@ -218,19 +218,19 @@ claude mcp add winrm `
 }
 ```
 
-등록 후 Claude Code를 다시 시작하거나 MCP 서버 목록을 갱신한 뒤 `winrm.health_check`를 호출해 연결을 확인합니다.
+After registering, restart Claude Code or refresh the MCP server list, then call `winrm.health_check` to verify the connection.
 
 ### Codex CLI
 
-Codex CLI에서는 사용자 설정 파일에 MCP 서버를 추가합니다.
+In Codex CLI, add the MCP server to your user configuration file.
 
-Windows 기준 설정 파일 위치 예시는 다음과 같습니다.
+An example location on Windows is as follows.
 
 ```text
 %USERPROFILE%\.codex\config.toml
 ```
 
-다음 항목을 추가합니다.
+Add the following entry.
 
 ```toml
 [mcp_servers.winrm]
@@ -238,9 +238,9 @@ command = "C:\\tools\\winrm-mcp\\.venv\\Scripts\\winrm-mcp.exe"
 env = { WINRM_MCP_CONFIG = "C:\\tools\\winrm-mcp\\config.yaml", WINRM_PASSWORD = "guest-admin-password" }
 ```
 
-Codex CLI를 다시 시작한 뒤 MCP tool 목록에서 `winrm` 서버가 보이는지 확인합니다.
+After restarting Codex CLI, check that the `winrm` server appears in the MCP tool list.
 
-WinRM 연결 확인은 다음 tool을 먼저 호출하는 방식으로 진행합니다.
+Verify the WinRM connection by calling the following tool first.
 
 ```text
 winrm.health_check
@@ -248,13 +248,13 @@ winrm.health_check
 
 ### Using WinRM-MCP and KD-MCP Together
 
-WinRM-MCP와 KD-MCP를 둘 다 사용하는 경우 Claude Code 또는 Codex CLI에 두 MCP 서버를 모두 등록해야 합니다.
+If you use both WinRM-MCP and KD-MCP, register both MCP servers in Claude Code or Codex CLI.
 
-WinRM-MCP는 게스트 파일 복사, 명령 실행, KDNET 설정을 담당하고 KD-MCP는 `kd.exe` 연결과 커널 디버거 명령 실행을 담당합니다.
+WinRM-MCP handles guest file copy, command execution, and KDNET configuration, while KD-MCP handles the `kd.exe` connection and kernel debugger command execution.
 
 ### Multiple VMs (multiple instances)
 
-한 winrm-mcp 인스턴스는 `config.yaml`(또는 `WINRM_MCP_CONFIG`가 가리키는 파일) 한 개의 게스트에 고정됩니다. 여러 VM을 동시에 다루려면 **VM마다 별도 인스턴스**를 등록하고 각 인스턴스를 서로 다른 설정 파일로 핀 고정하면 됩니다.
+One winrm-mcp instance is pinned to a single guest via one `config.yaml` (or the file that `WINRM_MCP_CONFIG` points to). To work with multiple VMs at once, register **a separate instance per VM** and pin each instance to a different config file.
 
 ```json
 {
@@ -271,21 +271,21 @@ WinRM-MCP는 게스트 파일 복사, 명령 실행, KDNET 설정을 담당하�
 }
 ```
 
-각 인스턴스는 별도 프로세스로 실행되어 서로 간섭하지 않습니다. 임시 스크립트/복사 임시 파일은 호출마다 고유 이름을 쓰고, 셸 세션 상태는 프로세스 내부에만 있으며, KDNET 상태 파일은 설정의 `kdnet.state_file` 경로로 VM마다 분리하세요(예: `kd-session-vm1.json`). 같은 VM에 관리자/비관리자 계정을 각각 인스턴스로 붙여 동시에 쓸 수도 있습니다(비관리자 계정의 `configure_kdnet`는 bcdedit 권한 부족으로 실패하는 것이 정상).
+Each instance runs as a separate process and does not interfere with the others. Temporary scripts and copy temp files use a unique name per call, shell session state lives only inside the process, and the KDNET state file is separated per VM via the config's `kdnet.state_file` path (for example, `kd-session-vm1.json`). You can also attach an administrator and a non-administrator account to the same VM as separate instances and use them concurrently (it is normal for `configure_kdnet` on a non-administrator account to fail due to insufficient bcdedit privileges).
 
 ## Tools
 
 ### health_check
 
-설정 파일을 읽고 게스트 VM에 WinRM 연결이 가능한지 확인합니다.
+Reads the config file and checks whether WinRM can connect to the guest VM.
 
-내부적으로 PowerShell 버전, 사용자 이름, 호스트 이름을 조회합니다.
+Internally it queries the PowerShell version, user name, and host name.
 
 ### run_ps
 
-게스트 VM에서 PowerShell 스크립트를 실행합니다.
+Runs a PowerShell script on the guest VM.
 
-예시는 다음과 같습니다.
+An example is as follows.
 
 ```powershell
 Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion
@@ -293,9 +293,9 @@ Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion
 
 ### run_cmd
 
-게스트 VM에서 `cmd.exe /c` 명령을 실행합니다.
+Runs a `cmd.exe /c` command on the guest VM.
 
-예시는 다음과 같습니다.
+An example is as follows.
 
 ```cmd
 whoami && hostname
@@ -303,17 +303,17 @@ whoami && hostname
 
 ### open_shell / session_run / close_shell
 
-MCP 요청/응답 방식에 맞춘 논리 쉘 세션을 제공합니다.
+Provides a logical shell session that fits the MCP request/response model.
 
-완전한 대화형 터미널은 아니지만, 현재 디렉터리를 유지하면서 여러 명령을 순차적으로 실행할 수 있습니다.
+It is not a fully interactive terminal, but it can run multiple commands sequentially while preserving the current directory.
 
 ### copy_to_guest
 
-호스트 파일을 게스트 VM으로 복사합니다.
+Copies a host file to the guest VM.
 
-파일은 Base64 청크로 나누어 WinRM을 통해 전송됩니다. 복사 후 `verify_hash=true`이면 로컬 파일과 원격 파일의 SHA256 해시를 비교합니다.
+The file is split into Base64 chunks and transferred over WinRM. After copying, if `verify_hash=true`, it compares the SHA256 hashes of the local and remote files.
 
-정상 결과 예시는 다음과 같습니다.
+An example of a successful result is as follows.
 
 ```json
 {
@@ -322,15 +322,15 @@ MCP 요청/응답 방식에 맞춘 논리 쉘 세션을 제공합니다.
 }
 ```
 
-`hash_ok`가 `false`이면 파일이 손상되었을 수 있으므로 실행하지 않는 것이 좋습니다.
+If `hash_ok` is `false`, the file may be corrupted, so it is best not to run it.
 
 ### test_file_copy
 
-파일 복사 기능을 검증하는 테스트 도구입니다.
+A test tool that validates the file copy feature.
 
-32KB 임시 파일을 생성하여 게스트에 복사하고, SHA256 검증 후 임시 파일을 삭제합니다.
+It creates a 32KB temporary file, copies it to the guest, verifies SHA256, and deletes the temp file.
 
-정상 결과 예시는 다음과 같습니다.
+An example of a successful result is as follows.
 
 ```json
 {
@@ -341,128 +341,128 @@ MCP 요청/응답 방식에 맞춘 논리 쉘 세션을 제공합니다.
 
 ### copy_from_guest
 
-게스트 VM의 파일을 호스트로 복사합니다.
+Copies a file from the guest VM to the host.
 
-이 기능도 `copy_chunk_bytes` 설정을 사용하여 파일을 청크 단위로 읽어옵니다.
+This feature also uses the `copy_chunk_bytes` setting to read the file in chunks.
 
 ### start_process
 
-게스트 VM에서 실행 파일 또는 스크립트를 시작합니다.
+Starts an executable or script on the guest VM.
 
-`wait=true`이면 프로세스 종료까지 기다리고, 가능한 경우 ExitCode를 반환합니다.
+If `wait=true`, it waits for the process to exit and returns the ExitCode when possible.
 
 ### get_processes / get_dlls / get_system_info / run_sysinternals
 
-Sysinternals 기반 분석 보조 도구입니다.
+Sysinternals-based analysis helper tools.
 
-`analysis.sysinternals_dir`가 설정되어 있어야 합니다.
+`analysis.sysinternals_dir` must be set.
 
 ### find_processes_by_dll / list_dlls_of_process / check_process / is_litecov_running / file_exists
 
-분석 중 자주 필요한 helper입니다.
+Helpers frequently needed during analysis.
 
-- `find_processes_by_dll`: 특정 DLL을 로드한 프로세스 찾기
-- `list_dlls_of_process`: 특정 프로세스의 DLL 목록 조회
-- `check_process`: 프로세스 존재 여부와 PID 확인
-- `is_litecov_running`: litecov 실행 여부 확인
-- `file_exists`: guest 경로 존재 여부와 기본 metadata 확인
+- `find_processes_by_dll`: find processes that loaded a specific DLL
+- `list_dlls_of_process`: list the DLLs of a specific process
+- `check_process`: check whether a process exists and its PID
+- `is_litecov_running`: check whether litecov is running
+- `file_exists`: check whether a guest path exists and its basic metadata
 
 ### litecov_spawn / litecov_attach
 
-`litecov.exe`를 새 프로세스로 실행하거나 기존 PID에 attach합니다.
+Launches `litecov.exe` as a new process or attaches it to an existing PID.
 
-`analysis.litecov_path`가 설정되어 있어야 합니다.
+`analysis.litecov_path` must be set.
 
 ### download_coverage / upload_build_file
 
-분석 산출물 전송 helper입니다.
+Helpers for transferring analysis artifacts.
 
-- `download_coverage`: `analysis.coverage_file`을 호스트로 다운로드
-- `upload_build_file`: 로컬 빌드 파일을 guest의 `analysis.build_files_dir` 아래에 unique name으로 업로드
+- `download_coverage`: download `analysis.coverage_file` to the host
+- `upload_build_file`: upload a local build file to the guest under `analysis.build_files_dir` with a unique name
 
 ### reboot
 
-게스트 VM을 WinRM을 통해 재부팅합니다.
+Reboots the guest VM over WinRM.
 
-재부팅 후에는 WinRM 연결이 잠시 끊길 수 있습니다.
+The WinRM connection may drop briefly after the reboot.
 
-단순히 재부팅 요청만 보내므로, 실제로 부팅이 끝날 때까지 기다리려면 `reboot_and_wait`를 사용하는 것이 좋습니다.
+Since it only sends the reboot request, use `reboot_and_wait` if you want to wait until booting actually finishes.
 
 ### wait_for_winrm
 
-게스트가 재부팅 중이거나 KD break에서 복귀한 뒤 WinRM이 다시 응답할 때까지 polling합니다.
+Polls until WinRM responds again after the guest reboots or returns from a KD break.
 
-각 시도마다 새 WinRM 세션을 만들어 stale connection을 재사용하지 않습니다.
+Each attempt creates a new WinRM session so it does not reuse a stale connection.
 
 ### reboot_and_wait
 
-게스트에 재부팅을 요청한 뒤 WinRM이 한 번 끊기는지 관찰하고, 부팅 후 다시 응답할 때까지 기다립니다.
+Requests a guest reboot, observes WinRM dropping once, and waits until it responds again after boot.
 
-재부팅 중 연결이 끊겨 예외가 발생해도 expected disconnect로 처리하고 재접속 단계로 넘어갑니다.
+Even if an exception occurs because the connection drops during the reboot, it treats it as an expected disconnect and proceeds to the reconnection stage.
 
 ### query_debug_settings
 
-게스트 VM에서 현재 부팅 디버깅 설정을 조회합니다.
+Queries the current boot debugging settings on the guest VM.
 
-내부적으로 `bcdedit /enum {current}` 및 `bcdedit /dbgsettings`를 실행합니다.
+Internally it runs `bcdedit /enum {current}` and `bcdedit /dbgsettings`.
 
 ### configure_kdnet
 
-게스트 VM에서 KDNET 커널 디버깅 설정을 적용합니다.
+Applies KDNET kernel debugging settings on the guest VM.
 
-성공하면 호스트에 `state_file`을 생성합니다. 이 파일은 KD-MCP의 `start_from_state`가 읽어 커널 디버거 연결에 사용합니다.
+On success it creates the `state_file` on the host. KD-MCP's `start_from_state` reads this file and uses it to connect the kernel debugger.
 
 ## KD-MCP Workflow
 
-WinRM-MCP와 KD-MCP를 함께 사용할 때의 일반적인 순서는 다음과 같습니다.
+A typical order when using WinRM-MCP and KD-MCP together is as follows.
 
 ```text
 1. winrm-mcp: configure_kdnet
 2. winrm-mcp: reboot_and_wait
 3. kd-mcp: start_from_state
 4. kd-mcp: kd_command
-5. KD가 break 상태면 kd-mcp: resume_for_winrm
+5. if KD is at a break, kd-mcp: resume_for_winrm
 6. winrm-mcp: wait_for_winrm
 ```
 
-두 레포지토리는 동일한 `state_file`, `port`, `key` 값을 사용해야 합니다.
+The two repositories must use the same `state_file`, `port`, and `key` values.
 
 ## Troubleshooting
 
 ### WinRM connection fails
 
-호스트에서 다음 명령으로 게스트 WinRM 연결을 확인합니다.
+Check the guest WinRM connection from the host with the following command.
 
 ```powershell
 Test-WSMan <guest-ip>
 ```
 
-게스트 네트워크가 Public이면 방화벽 예외가 적용되지 않을 수 있습니다.
+If the guest network is Public, the firewall exception may not apply.
 
-게스트가 재부팅 중이거나 KD break에서 막 풀린 직후라면 `wait_for_winrm` 또는 `reboot_and_wait`를 먼저 호출하는 편이 낫습니다.
+If the guest is rebooting or has just come out of a KD break, it is better to call `wait_for_winrm` or `reboot_and_wait` first.
 
 ### File hash mismatch
 
-파일 복사 후 호스트와 게스트의 SHA256이 다르면 복사 중 손상된 것입니다.
+If the host and guest SHA256 differ after a file copy, it was corrupted during the copy.
 
-이 경우 다음을 확인합니다.
+In that case, check the following.
 
-- `copy_to_guest` 결과의 `hash_ok`
-- 호스트/게스트 파일 크기
-- `copy_chunk_bytes` 설정
-- MCP 서버 재시작 여부
+- the `hash_ok` in the `copy_to_guest` result
+- host/guest file sizes
+- the `copy_chunk_bytes` setting
+- whether the MCP server was restarted
 
-복사 결과가 `hash_ok=true`가 아니면 파일을 실행하지 않는 것이 좋습니다.
+If the copy result is not `hash_ok=true`, it is best not to run the file.
 
 ### Guest loses network after enabling KDNET
 
-Hyper-V Gen2 + Windows Server 2025 게스트에서 단일 NIC에 KDNET를 켜면 게스트 OS가 그 NIC를 잃어 WinRM이 끊깁니다. KDNET 전용 NIC와 WinRM용 NIC를 나누려면 아래 "Lab VM configuration notes"의 네 조건을 모두 적용하세요.
+On a Hyper-V Gen2 + Windows Server 2025 guest, enabling KDNET on a single NIC makes the guest OS lose that NIC and WinRM drops. To split a KDNET-only NIC and a WinRM NIC, apply all four conditions under "Lab VM configuration notes" below.
 
 ### Executable is not valid for this OS platform
 
-실행 파일이 손상되었거나 현재 OS와 맞지 않는 형식일 때 발생할 수 있습니다.
+This can happen when the executable is corrupted or is a format that does not match the current OS.
 
-먼저 호스트 파일과 게스트 파일의 SHA256을 비교해야 합니다.
+First compare the SHA256 of the host file and the guest file.
 
 ```powershell
 Get-FileHash .\target.exe -Algorithm SHA256
@@ -470,28 +470,28 @@ Get-FileHash .\target.exe -Algorithm SHA256
 
 ## Lab VM configuration notes
 
-Hyper-V Gen2 + Windows Server 2025 게스트에서 "KDNET 전용 NIC + WinRM용 NIC"를 나누어 쓰려면 아래 네 가지를 **모두** 충족해야 합니다. 하나라도 빠지면 KDNET가 WinRM용 NIC를 가져가거나 연결이 되지 않습니다.
+To use a split "KDNET-only NIC + WinRM NIC" setup on a Hyper-V Gen2 + Windows Server 2025 guest, you must satisfy **all** four of the following. If any one is missing, KDNET will grab the WinRM NIC or the connection will not come up.
 
-1. **Default Switch NIC를 먼저 만든다.** VMBus 합성 NIC는 busparams를 노출하지 않아 KDNET를 특정 NIC에 고정할 수 없습니다. KDNET 전용 NIC(Default Switch)를 먼저 추가해 MAC이 더 작게 만들면 KDNET 자동 선택이 그 NIC로 가도록 유도됩니다.
-2. **관리망(WinRM) NIC에는 기본 게이트웨이를 두지 않는다.** WinRM용 NIC는 정적 IP만 두고 기본 게이트웨이(0.0.0.0/0)를 제거합니다. (1번 없이 이것만 해도 실패합니다 — 둘을 함께 적용해야 합니다.)
-3. **호스트 방화벽에서 KDNET 포트 인바운드를 허용한다.** 호스트의 `vEthernet (Default Switch)`는 보통 Public 프로파일이라 인바운드가 기본 차단됩니다. 대상 KDNET 포트(UDP)에 대해 원격 `169.254.0.0/16` 허용 규칙을 추가하세요. 규칙이 없으면 NIC가 맞게 잡혀도 커널 디버거가 "Waiting to reconnect"에서 멈춥니다.
-4. **같은 VM에 WinRM을 쓰기 전에 KD를 resume한다.** KD가 break 상태이면 게스트 커널/네트워크가 멈추어 WinRM이 무응답입니다. KD-MCP의 `resume_for_winrm`(또는 `continue_go`)로 먼저 실행을 재개한 뒤 `wait_for_winrm`으로 재연결을 확인하고 WinRM 작업을 진행합니다.
+1. **Create the Default Switch NIC first.** VMBus synthetic NICs do not expose busparams, so KDNET cannot be pinned to a specific NIC. Adding the KDNET-only NIC (Default Switch) first, so its MAC is smaller, steers KDNET's automatic selection to that NIC.
+2. **Do not put a default gateway on the management (WinRM) NIC.** Give the WinRM NIC a static IP only and remove the default gateway (0.0.0.0/0). (Doing this alone without step 1 still fails — the two must be applied together.)
+3. **Allow the KDNET port inbound on the host firewall.** The host's `vEthernet (Default Switch)` is usually on the Public profile, so inbound is blocked by default. Add a rule allowing the target KDNET port (UDP) from remote `169.254.0.0/16`. Without the rule, even if the NIC is selected correctly the kernel debugger stalls at "Waiting to reconnect".
+4. **Resume KD before using WinRM on the same VM.** If KD is at a break, the guest kernel/network stalls and WinRM is unresponsive. Resume execution first with KD-MCP's `resume_for_winrm` (or `continue_go`), confirm reconnection with `wait_for_winrm`, and then proceed with WinRM work.
 
-보조 사항: KDNET를 켜려면 게스트 Secure Boot를 꺼야 합니다(`bcdedit /dbgsettings net`이 Secure Boot 정책에 막힘). KDNET `host_ip`가 호스트 Default Switch(APIPA) 주소이면 호스트 재부팅 때마다 바뀌니 `configure_kdnet` 전에 현재값을 확인하세요.
+Additional notes: to enable KDNET you must turn off guest Secure Boot (`bcdedit /dbgsettings net` is blocked by the Secure Boot policy). If the KDNET `host_ip` is the host's Default Switch (APIPA) address, it changes on every host reboot, so check the current value before `configure_kdnet`.
 
 ## Security Notes
 
-이 프로젝트는 실험실 VM, 취약점 분석 환경, 커널 디버깅 환경을 대상으로 합니다.
+This project targets lab VMs, vulnerability analysis environments, and kernel debugging environments.
 
-신뢰할 수 없는 네트워크에 WinRM을 노출하지 않는 것이 좋습니다.
+It is best not to expose WinRM to an untrusted network.
 
-가능하면 다음 방식을 사용합니다.
+Where possible, use the following.
 
 - WinRM over HTTPS
-- 비밀번호 환경 변수 사용
-- 방화벽 접근 제한
-- 명령 실행 전 검토
-- 공유 환경에서는 `allowed_command_prefixes` 설정
+- password environment variable
+- firewall access restrictions
+- review before running commands
+- `allowed_command_prefixes` setting in shared environments
 
 ## License
 
